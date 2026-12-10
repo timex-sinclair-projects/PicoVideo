@@ -63,7 +63,26 @@ bytes. So drawing a line is one 512-byte copy from the page into the line
 buffer, with 64 pixels of border on each side. Each line is sent twice, as in
 the other modes.
 
+## Board test
+
+[`firmware/tests/2068/mode9test.tap`](../firmware/tests/2068/mode9test.tap)
+is a test to run on a TS2068 with PicoVideo. Rebuild it with
+`firmware/tests/2068/build.sh`, which needs zmakebas and sjasmplus.
+
+1. **Register checks, in BASIC.** It checks that `$50` and `$51` read back,
+   that `$52` and `$53` read `$FF`, and that `$48` still reads the screen copy
+   and wraps at 16 KB. It stops at once on firmware without mode 9, which answers
+   `$FF` for `$51`.
+2. **The pictures, on the VGA screen.** A key moves on from each:
+   - **Page 0**, written while the BASIC screen is still shown: all 256 colours
+     in a 16 × 16 grid, with a blue border.
+   - **Page 1**, written while page 0 is shown: diagonal bands in a white frame.
+     The address-wrap writes show on the frame: on the top line, pixels 0–7 red
+     and 8–15 green; the bottom-right pixel red.
+   - **Page flipping:** the two pages swap every half second until a key, and no
+     frame should be half one page and half the other.
+
 The HDMI card's
 [`test/2068/hi8test.asm`](https://github.com/timex-sinclair-projects/PicoVideoHDMI/blob/main/test/2068/hi8test.asm)
-uses both routes. Its port route (`$E0`) works here; its memory-window route
-needs the PLD change.
+also works here for its port route (`$E0`). Its memory-window route needs the
+PLD change.
