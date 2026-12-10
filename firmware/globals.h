@@ -44,7 +44,10 @@ extern unsigned char gTextAttr;
 extern unsigned char gDfRam[DF_RAM_SIZE];
 extern unsigned char gLbuf0[LINE_BUF_SIZE];
 extern unsigned char gLbuf1[LINE_BUF_SIZE];
-extern unsigned short gHiresAdr;
+extern unsigned char gHi8[2][HI8_PAGE];
+extern unsigned char gHi8Show;
+extern unsigned char gHi8Shown;
+extern unsigned int gHiresAdr;
 
 // test registers
 extern unsigned short gTestMemAdr;

@@ -44,10 +44,14 @@ unsigned char gDfRam[DF_RAM_SIZE];
 
 // These buffers are used by the PIO FSM to output the
 //  color bytes in real time
-unsigned char gLbuf0[LINE_BUF_SIZE];     // VGA line buffer 0
-unsigned char gLbuf1[LINE_BUF_SIZE];     // VGA line buffer 1
+unsigned char gLbuf0[LINE_BUF_SIZE] __attribute__((aligned(4)));     // VGA line buffer 0
+unsigned char gLbuf1[LINE_BUF_SIZE] __attribute__((aligned(4)));     // VGA line buffer 1
 
-unsigned short gHiresAdr = 0;
+// Mode 9's two pages, a byte a pixel in GGGRRRBB, the order of the VGA pins.
+unsigned char gHi8[2][HI8_PAGE] __attribute__((aligned(4)));
+unsigned char gHi8Show = 0;     // register $50: the page to show, from the next frame
+unsigned char gHi8Shown = 0;    // the page shown this frame (core 1)
+unsigned int gHiresAdr = 0;     // where the next OUT E0h byte goes in the page
 
 
 // testing variables

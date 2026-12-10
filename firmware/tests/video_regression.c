@@ -10,7 +10,8 @@
 extern unsigned char gUlaColors[64], gUlaEna, gUlaVmode, gUlaAdrReg;
 extern unsigned char gTsRegFF, gTsRegFE, gTsRegF4, gTsCol64Ink;
 extern unsigned char gVidMode, gBorder, speccyBlack, gDfRam[];
-extern unsigned short gHiresAdr;
+extern unsigned int gHiresAdr;
+extern unsigned char gHi8[2][HI8_PAGE], gHi8Show, gHi8Shown, gDatAnswer;
 extern unsigned char biColor[4];
 extern unsigned char gAttr, gBmap, gPalInk, gPalPaper, gFlashMask;
 extern const unsigned char tsColors[], speccyColors[];
@@ -254,16 +255,67 @@ static void test_megabank(void) {
     assert(gDfRam[12]==0xcc);
 }
 
-static void test_quad_and_extended_bounds(void) {
+static void test_mode9(void) {
+    memset(gHi8,0xcc,sizeof gHi8);
+    memset(gDfRam,0xdd,DF_RAM_SIZE);
     count=0;
-    reg(0x43,0); reg(0x41,9); reg(0x40,1);
-    add(0xe1,0xff); add(0xe2,0xbf); add(0xe0,0x5a);
-    add(0xe0,0xa5); /* $C000 is beyond the allocated 48 KiB. */
-    add(0xe1,0xff); add(0xe2,0xff); add(0xe0,0x91);
-    add(0xe0,0x6b); /* address wraps to zero */
+    reg(0x43,0); reg(0x41,0); reg(0x40,0); add(0xff,0); add(0xf4,0);
+    /* page 0, written before mode 9 is on */
+    add(0xe1,0x34); add(0xe2,0x12); add(0xe3,0x01); add(0xe0,0x11); add(0xe0,0x22);
+    unsigned int before=count-1;
+    reg(0x41,9); reg(0x40,1);
+    unsigned int on=count-1;
+    add(0xfe,3); /* BORDER keeps its normal color in mode 9 */
+    unsigned int border=count-1;
+    /* the last byte of page 1, then wrap to its start */
+    reg(0x51,1);
+    add(0xe1,0xff); add(0xe2,0x7f); add(0xe3,0x01); add(0xe0,0x33); add(0xe0,0x44);
+    /* E3h after E2h can point past the page: the write wraps to the start */
+    add(0xe1,0x00); add(0xe2,0xff); add(0xe3,0x01); add(0xe0,0x55);
+    reg(0x50,3); /* shows page 1: bit 0 */
+    reg(0x51,0);
+    add(ULA_ADR_REG,0x50); unsigned int show=count-1;
+    add(ULA_ADR_REG,0x51); unsigned int write=count-1;
+    add(ULA_ADR_REG,0x52); unsigned int window=count-1;
+    reg(0x41,0);
+    add(0xfe,3);
+    unsigned int off=count-1;
     run();
-    assert(gDfRam[DF_RAM_SIZE-1]==0x5a);
-    assert(gDfRam[0]==0x6b && gHiresAdr==1);
+    assert(writes[before].mode==0 && writes[on].mode==9);
+    assert(writes[border].border==tsColors[3]);
+    assert(writes[off].mode==0 && writes[off].border==gUlaColors[8+3]);
+    assert(gHi8[0][0x11234]==0x11 && gHi8[0][0x11235]==0x22);
+    assert(gHi8[1][HI8_PAGE-1]==0x33);
+    assert(gHi8[1][0]==0x55 && gHi8[1][1]==0xcc); /* 0x44 then overwritten by 0x55 */
+    assert(gHiresAdr==1 && gHi8Show==1);
+    for(unsigned int i=0;i<DF_RAM_SIZE;++i) assert(gDfRam[i]==0xdd);
+    (void)show; (void)write; (void)window;
+    /* what reads of $50, $51 and $52 would answer */
+    gUlaAdrReg=0x50; count=0; reg(0x50,3); run(); assert(gDatAnswer==3);
+    count=0; reg(0x51,1); run(); assert(gDatAnswer==1);
+    count=0; add(ULA_ADR_REG,0x52); run(); assert(gDatAnswer==0xff);
+    count=0; reg(0x51,0); run();
+
+    /* the renderer copies the shown page's line between the borders */
+    unsigned char guarded[700];
+    unsigned char *output=guarded+16;
+    for(unsigned int p=0;p<2;++p)
+    for(unsigned int i=0;i<HI8_PAGE;++i) gHi8[p][i]=(unsigned char)(i*7+i/512+p*101);
+    gVidMode=VID_HIRES8; gBorder=0x3d;
+    for(unsigned int p=0;p<2;++p)
+    for(unsigned int y=0;y<192;++y) {
+        gHi8Shown=(unsigned char)p;
+        memset(guarded,0xce,sizeof guarded);
+        makeScanLine(output,y);
+        assert(memcmp(output+64,&gHi8[p][y*512],512)==0);
+        for(unsigned int i=0;i<64;++i) assert(output[i]==0x3d && output[576+i]==0x3d);
+        for(unsigned int i=0;i<16;++i) assert(guarded[i]==0xce);
+        for(unsigned int i=656;i<sizeof guarded;++i) assert(guarded[i]==0xce);
+    }
+    gHi8Shown=0;
+}
+
+static void test_quad_and_extended_bounds(void) {
     unsigned char guarded[1100];
     unsigned char *output=guarded+16;
     for(unsigned int i=0;i<4;++i) biColor[i]=(unsigned char)(0x30+i);
@@ -321,6 +373,7 @@ int main(void) {
     test_megabank();
     test_renderer();
     test_quad_and_extended_bounds();
+    test_mode9();
     unsigned short frames=0;
     unsigned char mask=0;
     for(unsigned int i=1;i<=128;++i) {
@@ -328,6 +381,6 @@ int main(void) {
         assert(frames==i%32);
         assert(mask==((i/32)%2?255:0));
     }
-    puts("PASS: normal/BRIGHT palette headroom, actual bus writes, r130 modes, border, native 64-column colors, banking/mirroring, Megabank chunk owners, 256 attributes, 192 ECM scanlines, quad-color bounds/rows, extended-write bounds, and 32-frame FLASH.");
+    puts("PASS: normal/BRIGHT palette headroom, actual bus writes, r130 modes, border, native 64-column colors, banking/mirroring, Megabank chunk owners, 256 attributes, 192 ECM scanlines, quad-color bounds/rows, mode 9 pages/ports/border/rendering, and 32-frame FLASH.");
     return 0;
 }

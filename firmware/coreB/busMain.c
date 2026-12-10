@@ -103,6 +103,12 @@ unsigned char mbOwn3 = 0;       // OWN3: chunk 3's owner
 
 #define MB_OWNED(own) ((unsigned char)((own) - 1) < 253)    // a bank, 1-253
 
+// Mode 9: registers $50 (the page shown) and $51 (the page OUT E0h writes),
+//  as written, for reading back. hiPage is the page $51 selects.
+unsigned char hiShow = 0;
+unsigned char hiWrite = 0;
+unsigned char *hiPage = gHi8[0];
+
 // What a read of the data port (ULA_DAT_REG) will return, worked out in
 //  advance. The Z80 samples an IN about 600 ns after it starts, and working the
 //  answer out during the read took up to 604 ns for registers $46-$48: on a
@@ -118,6 +124,8 @@ static inline __attribute__((always_inline)) unsigned char datAnswer(void){
     case 0x40: return gUlaEna;
     case 0x41: return gUlaVmode;
     case 0x43: return memMirror;
+    case 0x50: return hiShow;
+    case 0x51: return hiWrite;
     case 0x46: return vgaFont[gfontIndex & 2047];
     case 0x47: return biColor[gfontIndex & 3];
     case 0x48: return gDfRam[(gfontIndex < DF_RAM_SIZE) ? gfontIndex : 0];
@@ -315,6 +323,14 @@ uint16_t fontAdr;
                         biColor[gfontIndex++] = gZ80Data;
                         gfontIndex &= 3;
                     }
+                    if (gUlaAdrReg == 0x50){
+                        hiShow = gZ80Data;
+                        gHi8Show = gZ80Data & 1;
+                    }
+                    if (gUlaAdrReg == 0x51){
+                        hiWrite = gZ80Data;
+                        hiPage = gHi8[gZ80Data & 1];
+                    }
                     
                     if (gUlaAdrReg < 0x40) gUlaColors[(gUlaAdrReg & 0x3F)] = gZ80Data;
                 } else {
@@ -329,17 +345,19 @@ uint16_t fontAdr;
                         gTsRegF4    = gZ80Data;
                         break;
                     case HIRES_ADRL:
-                        gHiresAdr = (gHiresAdr & 0xff00) | gZ80Data;
+                        gHiresAdr = (gHiresAdr & 0x3ff00) | gZ80Data;
                         break;
                     case HIRES_ADRH:
-                        gHiresAdr = (gHiresAdr & 0x00ff) | (gZ80Data << 8);
+                        gHiresAdr = (gHiresAdr & 0x300ff) | (gZ80Data << 8);
+                        break;
+                    case HIRES_ADRU:
+                        gHiresAdr = (gHiresAdr & 0x0ffff) | ((gZ80Data & 3) << 16);
                         break;
                     case HIRES_DAT:
-                        if (gVidMode == VID_HIRES8){
-                            if (gHiresAdr < DF_RAM_SIZE)
-                                gDfRam[gHiresAdr] = gZ80Data;
-                            ++gHiresAdr;
-                        }
+                    // in any mode, so a program can draw a page before showing it.
+                    //  An address past the page (E3h can set one) wraps to its start.
+                        if (gHiresAdr >= HI8_PAGE) gHiresAdr = 0;
+                        hiPage[gHiresAdr++] = gZ80Data;
                         break;
                     case 0xFE:
                         gTsRegFE = gZ80Data;
@@ -364,14 +382,15 @@ uint16_t fontAdr;
                     }
                 }
         // ensure that global variables are updated
-                if (gUlaEna){
-                // ULA Plus active
+                // Palette selection must not pin native software to mode 0.
+                gVidMode = pv_video_mode(gUlaEna, gUlaVmode, gTsRegFF);
+                if (gUlaEna && gVidMode != VID_HIRES8){
+                // ULA Plus active. Mode 9 needs $40 on, but keeps the
+                //  normal BORDER colors.
                     gBorder = gUlaColors[pv_ula_border(gTsRegFE)];
                 } else {
                     gBorder = borderColors[gTsRegFE & 0x07];
                 }
-                // Palette selection must not pin native software to mode 0.
-                gVidMode = pv_video_mode(gUlaEna, gUlaVmode, gTsRegFF);
                 goto endoFunc;
             } else {
         // the GAL ensures that only video memory addresses assert PSEL
