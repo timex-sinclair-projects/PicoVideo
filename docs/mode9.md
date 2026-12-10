@@ -1,7 +1,7 @@
 # Mode 9: 512 × 192 in 256 colours, two pages
 
-> **In development.** Mode 9 is in no release yet. It passed its board test
-> on one PicoVideo board on 10 December 2026, as well as the host tests and
+> **New in firmware 4.7.** A build of it passed its board tests on one
+> PicoVideo board on 10 December 2026, as well as the host tests and
 > `check_arm.py`.
 
 Mode 9 has 512 × 192 pixels, a byte a pixel, in two pages of 96 KB each. A
@@ -93,10 +93,11 @@ the next scene.
 - **Mode 9 (4:56).** A title card, printed in mode 0 while page 0 is drawn
   behind it. Then the 256-colour grid with a blue border, page 1 with its wrap
   marks, and the two pages swapping every half second.
-- **Read it back (5:20).** Fifteen checks: the demo's twelve, then
+- **Read it back (5:20).** Fifteen checks: the demo's twelve (its first,
+  *Version 4.7*, expects `$47`), then
   *Mode 9 pages* (`$50` and `$51` read back), *No memory window* (`$52` and
   `$53` read `$FF`) and *Video copy is 16K* (index `$4000` reads byte 0).
-  On firmware 4.6 the first and last of these fail. *No memory window* fails on
+  On firmware 4.6 the version check and the first and last of these fail. *No memory window* fails on
   the HDMI card, which has the window.
 
 The 4.6 demo, `picovideo-demo.tap`, is built from the same source without

@@ -770,7 +770,11 @@ CHECKS  equ     12
 chkVersion:
         ld      d,R_VERSION
         call    pvRead
+        IFDEF   TEST
+        cp      $47             ; the board test is for 4.7
+        ELSE
         cp      $46
+        ENDIF
         ret
 
 chkSelect:

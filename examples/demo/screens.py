@@ -174,7 +174,7 @@ def ready():
     s.paint(2, 0, 4, 32, attr(WHITE, BLUE, BRIGHT))
     s.big(2, 'PicoVideo')
     if TEST:
-        s.center(4, 'board test, 4.6 + mode 9')
+        s.center(4, 'board test for firmware 4.7')
         s.center(9, 'Runs by itself in 6½ minutes')
     else:
         s.center(4, 'feature demo for firmware 4.6')
@@ -457,12 +457,13 @@ def pinned():
 CHECKS = ('Version 4.6', 'Register select', 'ULAplus color', 'ULAplus switch', 'Mode pin',
           'Mirror switch', 'Quad color', 'Font memory', 'Video memory', 'Mirrored write',
           'Port F4 paging', 'Megabank owner')
+TEST_VERSION = 'Version 4.7'     # replaces CHECKS[0] in the board test
 TEST_CHECKS = ('Mode 9 pages', 'No memory window', 'Video copy is 16K')
 
 
 def checks():
     s = Screen()
-    labels = CHECKS + TEST_CHECKS if TEST else CHECKS
+    labels = (TEST_VERSION,) + CHECKS[1:] + TEST_CHECKS if TEST else CHECKS
     s.header('READ IT BACK', f'{"fifteen" if TEST else "twelve"} live checks', GREEN)
     for i, label in enumerate(labels):
         s.text(6 + i, 2, label.ljust(22, '·'), attr(CYAN if i % 2 else WHITE, 0, BRIGHT))
