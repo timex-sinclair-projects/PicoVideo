@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Build picovideo-demo.tap.
+"""Build picovideo-demo.tap, or with --test the board test, picovideo-test.tap.
 
-    python3 build.py
+    python3 build.py           the 4.6 feature demo
+    python3 build.py --test    the demo, plus mode 9 and three more checks
 
 Needs sjasmplus, zmakebas and z88dk's z88dk-zx0 (on PATH or in ~/z88dk).
 """
@@ -9,6 +10,7 @@ import hashlib
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import screens
@@ -22,6 +24,7 @@ SCENES = (('Opening', 16), ('Intro', 22), ('Colors', 20), ('Speccy', 18), ('Bord
           ('Mode1', 16), ('Mode2', 20), ('Mode6', 16), ('Mode7', 18), ('Mode5', 22),
           ('Font', 18), ('Quad', 22), ('Ula', 32), ('Mirror', 18), ('Pinned', 18),
           ('Checks', 24), ('Sound', 14), ('Ending', 24))
+TEST_SCENES = SCENES[:15] + (('Mode9', 24),) + SCENES[15:]
 FPS = 60.1145
 
 
@@ -52,10 +55,13 @@ def block(flag, body):
 
 
 def main():
+    test = '--test' in sys.argv[1:]
+    screens.TEST = test
+    scenes = TEST_SCENES if test else SCENES
     BUILD.mkdir(exist_ok=True)
 
-    at, lines = 0, [f'SCENES equ {len(SCENES)}', 'timeline:']
-    for name, seconds in SCENES:
+    at, lines = 0, [f'SCENES equ {len(scenes)}', 'timeline:']
+    for name, seconds in scenes:
         lines.append(f'        dw {round(at * FPS)},s{name}')
         print(f'{at // 60}:{at % 60:02d}  {name}')
         at += seconds
@@ -73,21 +79,23 @@ def main():
         lines += [f'img_{name}:', f'        incbin "build/{packed(bytes(data)).name}"']
     (BUILD / 'data.inc').write_text('\n'.join(lines) + '\n')
 
-    subprocess.run([tool('sjasmplus'), '--nologo', '--msg=war', '--sym=build/demo.sym', 'demo.asm'],
-                   cwd=HERE, check=True)
+    subprocess.run([tool('sjasmplus'), '--nologo', '--msg=war', '--sym=build/demo.sym']
+                   + (['-DTEST'] if test else []) + ['demo.asm'], cwd=HERE, check=True)
 
+    what = 'board test' if test else 'demo'
     (BUILD / 'loader.bas').write_text(
-        '10 REM PicoVideo 4.6 feature demo\n'
+        f'10 REM PicoVideo {"board test, with mode 9" if test else "4.6 feature demo"}\n'
         '20 BORDER 0: PAPER 0: INK 7: CLEAR 32767\n'
-        '30 PRINT "Loading the PicoVideo demo..."\n'
+        f'30 PRINT "Loading the PicoVideo {what}..."\n'
         '40 LOAD "" CODE 32768\n'
         '50 RANDOMIZE USR 32768\n')
-    subprocess.run([tool('zmakebas'), '-a', '10', '-n', 'pvdemo', '-o', 'build/loader.tap', 'build/loader.bas'],
+    name = 'pvtest' if test else 'pvdemo'
+    subprocess.run([tool('zmakebas'), '-a', '10', '-n', name, '-o', 'build/loader.tap', 'build/loader.bas'],
                    cwd=HERE, check=True)
     code = (BUILD / 'demo.bin').read_bytes()
-    header = bytes([3]) + b'pvdemo    ' + len(code).to_bytes(2, 'little') + b'\x00\x80\x00\x80'
+    header = bytes([3]) + name.ljust(10).encode() + len(code).to_bytes(2, 'little') + b'\x00\x80\x00\x80'
     tap = (BUILD / 'loader.tap').read_bytes() + block(0, header) + block(255, code)
-    (HERE / 'picovideo-demo.tap').write_bytes(tap)
+    (HERE / f'picovideo-{"test" if test else "demo"}.tap').write_bytes(tap)
     print(f'code {len(code)} bytes, to {0x8000 + len(code):04X}h; tap {len(tap)} bytes')
 
 

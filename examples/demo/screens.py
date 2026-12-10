@@ -164,6 +164,8 @@ class Quad:
         return out
 
 
+TEST = False    # build.py --test: the board test, with mode 9
+
 BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 
 
@@ -171,8 +173,12 @@ def ready():
     s = Screen()
     s.paint(2, 0, 4, 32, attr(WHITE, BLUE, BRIGHT))
     s.big(2, 'PicoVideo')
-    s.center(4, 'feature demo for firmware 4.6')
-    s.center(9, 'Runs by itself in six minutes')
+    if TEST:
+        s.center(4, 'board test, 4.6 + mode 9')
+        s.center(9, 'Runs by itself in 6½ minutes')
+    else:
+        s.center(4, 'feature demo for firmware 4.6')
+        s.center(9, 'Runs by itself in six minutes')
     s.center(12, 'Start recording, then press', attr(CYAN, 0, BRIGHT))
     s.big(14, 'SPACE', attr(YELLOW, 0, BRIGHT))
     s.center(19, 'N next   P pause   R restart', attr(GREEN))
@@ -451,16 +457,22 @@ def pinned():
 CHECKS = ('Version 4.6', 'Register select', 'ULAplus color', 'ULAplus switch', 'Mode pin',
           'Mirror switch', 'Quad color', 'Font memory', 'Video memory', 'Mirrored write',
           'Port F4 paging', 'Megabank owner')
+TEST_CHECKS = ('Mode 9 pages', 'No memory window', 'Video copy is 16K')
 
 
 def checks():
     s = Screen()
-    s.header('READ IT BACK', 'twelve live checks', GREEN)
-    for i, label in enumerate(CHECKS):
+    labels = CHECKS + TEST_CHECKS if TEST else CHECKS
+    s.header('READ IT BACK', f'{"fifteen" if TEST else "twelve"} live checks', GREEN)
+    for i, label in enumerate(labels):
         s.text(6 + i, 2, label.ljust(22, '·'), attr(CYAN if i % 2 else WHITE, 0, BRIGHT))
-    s.center(19, 'Each result is read from', attr(WHITE))
-    s.center(20, 'PicoVideo as you watch.', attr(WHITE))
+    if TEST:
+        s.center(23, 'Read from PicoVideo as you watch', attr(WHITE))
+    else:
+        s.center(19, 'Each result is read from', attr(WHITE))
+        s.center(20, 'PicoVideo as you watch.', attr(WHITE))
     return {'checks': s.mem}
+
 
 
 def sound():

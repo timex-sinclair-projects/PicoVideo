@@ -1,8 +1,8 @@
 # Mode 9: 512 × 192 in 256 colours, two pages
 
-> **In development.** Mode 9 is in the source on `main` but in no release.
-> It has passed the host tests and `check_arm.py`, which are simulations. It
-> has not been tested on a board yet.
+> **In development.** Mode 9 is in no release yet. It passed its board test
+> on one PicoVideo board on 10 December 2026, as well as the host tests and
+> `check_arm.py`.
 
 Mode 9 has 512 × 192 pixels, a byte a pixel, in two pages of 96 KB each. A
 program can draw one page while the other is shown. It works the same way as
@@ -81,6 +81,26 @@ is a test to run on a TS2068 with PicoVideo. Rebuild it with
      and 8–15 green; the bottom-right pixel red.
    - **Page flipping:** the two pages swap every half second until a key, and no
      frame should be half one page and half the other.
+
+### Everything at once
+
+[`examples/demo/picovideo-test.tap`](../examples/demo/picovideo-test.tap) is
+the 4.6 feature demo with mode 9 added, built with
+`python3 examples/demo/build.py --test`. It runs by itself in 6 minutes 22
+seconds, so it rechecks every other mode on the same firmware. **N** skips to
+the next scene.
+
+- **Mode 9 (4:56).** A title card, printed in mode 0 while page 0 is drawn
+  behind it. Then the 256-colour grid with a blue border, page 1 with its wrap
+  marks, and the two pages swapping every half second.
+- **Read it back (5:20).** Fifteen checks: the demo's twelve, then
+  *Mode 9 pages* (`$50` and `$51` read back), *No memory window* (`$52` and
+  `$53` read `$FF`) and *Video copy is 16K* (index `$4000` reads byte 0).
+  On firmware 4.6 the first and last of these fail. *No memory window* fails on
+  the HDMI card, which has the window.
+
+The 4.6 demo, `picovideo-demo.tap`, is built from the same source without
+`--test` and is unchanged.
 
 The HDMI card's
 [`test/2068/hi8test.asm`](https://github.com/timex-sinclair-projects/PicoVideoHDMI/blob/main/test/2068/hi8test.asm)
