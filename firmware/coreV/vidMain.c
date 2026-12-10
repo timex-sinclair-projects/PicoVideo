@@ -290,6 +290,8 @@ void __not_in_flash_func(waitForVsync)(void){
     };
 
     pv_flash_frame(&gFlashCtr, &gFlashMask);
+// mode 9: a change of page shows from a whole frame on, so it doesn't tear
+    gHi8Shown = gHi8Show & 1;
 }
 
 

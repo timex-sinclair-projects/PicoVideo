@@ -73,6 +73,14 @@ board before you share it.
 |---|---|---|
 | `PICOVIDEO_PHOTO_PALETTE` | `ON` | Uses the photo palette (normal colors at about half the light of BRIGHT) and starts with Speccy Black on ([details](../docs/photo-palette.md)). Set it to `OFF` for the original stock colors. |
 
+## Mode 9 (in development)
+
+`main` has a mode 9: 512 × 192 in 256 colours, in two pages, written through
+ports `$E0`–`$E3`. It is not in a release and has not been tested on a board.
+To make room for its two 96 KB pages, the screen copy (`gDfRam`) is now 16 KB,
+not 48 KB, and register `$48` wraps at 16 KB. See
+[`docs/mode9.md`](../docs/mode9.md).
+
 ## Tests
 
 Host-side regression tests compile the real bus handler, renderer and video

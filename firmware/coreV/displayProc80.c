@@ -109,6 +109,11 @@ unsigned char charCode, charBmap, charAttr;
 
     // process the scan line based on the video mode
         switch (gVidMode){
+        case VID_HIRES8:
+        // 512 x 192, a byte a pixel: GGGRRRBB is already the VGA pins' order
+            memcpy(pBuf, &gHi8[gHi8Shown][lineNr * 512], 512);
+            break;
+
         case VID_QCOLOR:
         // quad color mode
     //        bmapOfs = bmapOffset[lineNr];

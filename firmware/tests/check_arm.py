@@ -473,7 +473,7 @@ def latest_timing(image):
         return mine[0][0], mine, following[0]
 
     index = register(0x44, 0) + register(0x45, 0)
-    for number in (0, 0x3f, 0x40, 0x41, 0x43, 0x46, 0x47, 0x48, 0x7f):
+    for number in (0, 0x3f, 0x40, 0x41, 0x43, 0x46, 0x47, 0x48, 0x50, 0x51, 0x7f):
         for target in (inp(DATA), inp(SELECT)):
             start, events, _ = measure(index + out(SELECT, number), target)
             driven = [at for at, kind, value in events
@@ -540,9 +540,23 @@ def check(image):
            'gDfRam', 0, 8)
     expect('Megabank owns chunk 3', out(0xfd, 3) + out(0xfc, 9) + poke(0x6008, 0x99),
            'gDfRam', 0, 0x2008)
+    # Mode 9: OUT E0h writes the page $51 selects, at the address set through E1h-E3h.
+    mode9 = palette_on + register(0x41, 9)
+    page = 512 * 192
+    expect('mode 9 on', mode9, 'gVidMode', 9)
     expect('mode 9 write',
-           palette_on + register(0x41, 9) + out(0xe1, 0x10) + out(0xe2, 0x40) + out(0xe0, 0x42),
-           'gDfRam', 0x42, 0x4010)
+           mode9 + out(0xe1, 0x10) + out(0xe2, 0x40) + out(0xe3, 1) + out(0xe0, 0x42),
+           'gHi8', 0x42, 0x14010)
+    expect('mode 9 write, page 1',
+           register(0x51, 1) + out(0xe1, 0xff) + out(0xe2, 0x7f) + out(0xe3, 1) + out(0xe0, 0x24),
+           'gHi8', 0x24, page + page - 1)
+    expect('mode 9 address moves on',
+           out(0xe1, 5) + out(0xe2, 0) + out(0xe3, 0) + out(0xe0, 1) + out(0xe0, 0x18),
+           'gHi8', 0x18, 6)
+    expect('mode 9 address wraps',
+           out(0xe1, 0) + out(0xe2, 0xff) + out(0xe3, 1) + out(0xe0, 0x81), 'gHi8', 0x81, 0)
+    expect('mode 9 page shown', register(0x50, 1), 'gHi8Show', 1)
+    expect('mode 9 border', mode9 + out(0xfe, 4), 'gBorder', normal[4])
 
     # What the Z80 reads back.
     version = out(SELECT, 0x7f) + inp(DATA)
@@ -550,6 +564,8 @@ def check(image):
     reads('selected register', out(SELECT, 0x2a) + inp(SELECT), [0x2a])
     reads('ULAplus state', palette_on + inp(DATA), [1])
     reads('mode pin', register(0x41, 5) + inp(DATA), [5])
+    reads('mode 9 pages', register(0x50, 3) + inp(DATA) + register(0x51, 1) + inp(DATA)
+          + out(SELECT, 0x52) + inp(DATA), [3, 1, 0xff])
     reads('mirror state', register(0x43, 1) + inp(DATA), [1])
     reads('video memory', poke(0x4000, 0xc3) + out(SELECT, 0x48) + inp(DATA), [0xc3])
     reads('palette entry', register(20, 0x5a) + out(SELECT, 20) + inp(DATA), [0x5a])
@@ -565,7 +581,7 @@ def check(image):
     reads('mirrored write', register(0x43, 1) + poke(0x4000, 0x96) + register(0x43, 0)
           + register(0x44, 0) + register(0x45, 0x20) + out(SELECT, 0x48) + inp(DATA), [0x96])
     reads('video memory wraps', poke(0x4000, 0x77) + register(0x44, 0xff)
-          + register(0x45, 0xbf) + out(SELECT, 0x48) + inp(DATA) + inp(DATA), [0, 0x77])
+          + register(0x45, 0x3f) + out(SELECT, 0x48) + inp(DATA) + inp(DATA), [0, 0x77])
     reads('quad colors in turn', index + out(SELECT, 0x47) + inp(DATA) * 5,
           [0, 0xff, 0xe0, 0xfc, 0])
     reads('quad color written', index + register(0x47, 0x66) + index

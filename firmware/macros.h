@@ -48,15 +48,18 @@
 #define TEXT_PORT 0x20
 #define TEST_PORT 0x21
 
+// Mode 9: OUT E1h, E2h and E3h set the address in the page being written
+//  (bits 0-7, 8-15, 16-17), and each OUT E0h writes a byte there and moves on.
 #define HIRES_DAT   0xE0
 #define HIRES_ADRL  0xE1
 #define HIRES_ADRH  0xE2
+#define HIRES_ADRU  0xE3
 
 
 // Offset for the display files in our local 16k memory
 #define DF1_OFFSET 0
 #define DF2_OFFSET 8192
-#define DF_RAM_SIZE (16384 * 3)
+#define DF_RAM_SIZE 16384
 
 // #define TEXTSCRN_SIZE 2048
 // #define TEXTCHAR_OFFSET ((48 * 1024) - (2 * TEXTSCRN_SIZE))
@@ -78,6 +81,7 @@
 #define VID_64C     0x05        // 64A column text mode -w- individual attributes in DF1
 #define VID_64      0x06        // standard TS 64 column mode using DF1 & DF2 and a fixed attribute
 #define VID_64A     0x07        // new TS 64 column mode that uses the attributes
-#define VID_HIRES8  0x09
+#define VID_HIRES8  0x09        // 512 x 192, a byte a pixel (GGGRRRBB), two pages
+#define HI8_PAGE    (512 * 192) // bytes in a mode 9 page
 
 #endif
