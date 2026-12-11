@@ -17,6 +17,7 @@ The manual and the ULAplus color guide are on the
 | Version | Status | Get it |
 |---|---|---|
 | **V4** | Stable. Shipped on earlier boards; new boards ship with 4.6. Fixes stray "rogue" pixels on boards with the faster Atmel PLDs. | [`V4/picoTsVid.uf2`](V4/picoTsVid.uf2) |
+| **4.7** | Stable. Everything in 4.6, plus [mode 9](docs/mode9.md): 512 × 192 in 256 colours, in two pages. [Tested on one board](#what-was-tested-in-47). | [Releases](https://github.com/timex-sinclair-projects/PicoVideo/releases/tag/v4.7) |
 | **4.6** | Stable. Adds Speccy Black, DF2 writes through DF1, video modes 3, 5 and 7 ([features](docs/features.md)), [TS-2068 Megabank](https://github.com/timex-sinclair-projects/TS-2068-Megabank) support and a photo palette, where each normal color is a darker version of its BRIGHT color ([details](docs/photo-palette.md)). [Tested on one board](#what-was-tested-in-46). | [Releases](https://github.com/timex-sinclair-projects/PicoVideo/releases/tag/v4.6) |
 
 Older builds (V2.0, V3.0 RC1, 4.2, 4.5) are on the [Releases page](https://github.com/timex-sinclair-projects/PicoVideo/releases) too.
@@ -24,6 +25,21 @@ Older builds (V2.0, V3.0 RC1, 4.2, 4.5) are on the [Releases page](https://githu
 To flash the board, follow [V4/readme.md](V4/readme.md). In short: remove the
 board, hold **BOOTSEL** on the Pico while you plug in USB, then drag the
 `.uf2` file onto the `RPI-RP2` drive that appears.
+
+### What was tested in 4.7
+
+On one board, 10 Dec 2026, with a build of the 4.7 change. The released
+`picoTsVid-v4.7.uf2` differs from that build only in its version number.
+
+- [`mode9test.tap`](firmware/tests/2068/mode9test.tap): every register check
+  passed, both mode 9 pages drew correctly, and the pages swapped cleanly.
+- The [board test](docs/mode9.md#everything-at-once),
+  `examples/demo/picovideo-test.tap`: all fifteen read-back checks passed. It
+  runs every scene of the 4.6 demo too, so it covers the other modes after the
+  screen copy shrank to 16 KB.
+
+Not tested on a board: the released 4.7 image itself, other boards, and the
+original palette.
 
 ### What was tested in 4.6
 

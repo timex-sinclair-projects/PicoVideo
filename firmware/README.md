@@ -1,7 +1,7 @@
 # PicoVideo firmware
 
 This is the Raspberry Pi Pico (RP2040) firmware for PicoVideo. `macros.h`
-sets `SOFTWARE_VER` (currently `0x46`; read it back from ULA+ register `$7F`).
+sets `SOFTWARE_VER` (currently `0x47`; read it back from ULA+ register `$7F`).
 
 | File | Role |
 |---|---|
@@ -46,6 +46,7 @@ How the released images were built:
 | 4.3 and 4.4 | 2.1.1, GCC 13.3 | Release | Test builds, not released publicly. They read the bus too soon, and lose border, video mode and ULAplus writes. |
 | 4.5 | 2.1.1, GCC 13.3 | Release | `busMain.c` at `-Og`. The released image was tested on one board; its reads of `$46`–`$48` are too slow. |
 | 4.6 | 2.1.1, GCC 13.3 | Release | Register reads answered in time. A build of this change was tested on one board. |
+| 4.7 | 2.1.1, GCC 13.3 | Release | Adds mode 9. A build of this change was tested on one board. |
 
 4.3 and 4.4 have two separate faults, both fixed in the source:
 
@@ -64,7 +65,8 @@ have only been checked in simulation.
 The build embeds the date, so to reproduce an image byte for byte use the same
 SDK, compiler and build type, and set `SOURCE_DATE_EPOCH` to the day it was
 built. For 4.5 and 4.6, build tag `v4.5` or `v4.6` with
-`SOURCE_DATE_EPOCH=1795348800` (22 Nov 2026). The checks here are not hardware tests: try an image on a real
+`SOURCE_DATE_EPOCH=1795348800` (22 Nov 2026). For 4.7, build tag `v4.7` with
+`SOURCE_DATE_EPOCH=1796904000` (10 Dec 2026). The checks here are not hardware tests: try an image on a real
 board before you share it.
 
 ### Build options
@@ -73,10 +75,10 @@ board before you share it.
 |---|---|---|
 | `PICOVIDEO_PHOTO_PALETTE` | `ON` | Uses the photo palette (normal colors at about half the light of BRIGHT) and starts with Speccy Black on ([details](../docs/photo-palette.md)). Set it to `OFF` for the original stock colors. |
 
-## Mode 9 (in development)
+## Mode 9
 
-`main` has a mode 9: 512 × 192 in 256 colours, in two pages, written through
-ports `$E0`–`$E3`. It is not in a release and has not been tested on a board.
+4.7 adds mode 9: 512 × 192 in 256 colours, in two pages, written through
+ports `$E0`–`$E3`. A build of it passed its board tests on one board.
 To make room for its two 96 KB pages, the screen copy (`gDfRam`) is now 16 KB,
 not 48 KB, and register `$48` wraps at 16 KB. See
 [`docs/mode9.md`](../docs/mode9.md).
