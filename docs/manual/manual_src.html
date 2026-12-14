@@ -90,10 +90,10 @@ footer{padding-block:28px;font-size:14px;color:var(--muted)}
 <div class="wrap">
 <header class="cover">
   <div>
-    <div class="eyebrow">Timex/Sinclair 2068 · Jeff Burrell · Firmware 4.6</div>
+    <div class="eyebrow">Timex/Sinclair 2068 · Jeff Burrell · Firmware 4.7</div>
     <h1>PicoVideo</h1>
-    <p class="lede">PicoVideo is a TS2068 expansion board that watches the computer's bus and redraws its screen as clean VGA, using a Raspberry Pi Pico. On top of the TS2068's own video modes it adds a 64-color ULAplus palette, a four-color mode, 64 columns with full color and an 80-column text screen with a font you can change.</p>
-    <div class="meta"><span>VGA 640×480</span><span>ULAplus</span><span>modes 0–7</span><span>BASIC, C and Z80 examples</span></div>
+    <p class="lede">PicoVideo is a TS2068 expansion board that watches the computer's bus and redraws its screen as clean VGA, using a Raspberry Pi Pico. On top of the TS2068's own video modes it adds a 64-color ULAplus palette, a four-color mode, 64 columns with full color, an 80-column text screen with a font you can change, and a 512×192 screen in 256 colors with two pages.</p>
+    <div class="meta"><span>VGA 640×480</span><span>ULAplus</span><span>modes 0–7 and 9</span><span>BASIC, C and Z80 examples</span></div>
     <p class="site"><a href="https://timexsinclair.com">timexsinclair.com</a></p>
   </div>
   <figure class="cover-board">{{img:cover_board}}</figure>
@@ -113,9 +113,10 @@ footer{padding-block:28px;font-size:14px;color:var(--muted)}
   <a href="#font"><span>11</span>Changing the font</a>
   <a href="#mirror"><span>12</span>Mirroring and readback</a>
   <a href="#pin"><span>13</span>Pinning the mode</a>
-  <a href="#reference"><span>14</span>Reference</a>
-  <a href="#firmware"><span>15</span>Updating the firmware</a>
-  <a href="#about"><span>16</span>About this edition</a>
+  <a href="#mode9"><span>14</span>256 colors (mode 9)</a>
+  <a href="#reference"><span>15</span>Reference</a>
+  <a href="#firmware"><span>16</span>Updating the firmware</a>
+  <a href="#about"><span>17</span>About this edition</a>
 </nav>
 
 <section id="installing">
@@ -168,7 +169,7 @@ footer{padding-block:28px;font-size:14px;color:var(--muted)}
     <li><strong>It keeps its settings.</strong> PicoVideo's registers aren't cleared by <code>NEW</code> or by a program ending. If a program changes a register, it should put it back when it is done.</li>
   </ul>
   <h3>The screen</h3>
-  <p>PicoVideo shows the 256×192 TS2068 screen at 2× (512×384), centered in the 640×480 VGA picture, with the border color around it. Modes 6 and 7 use the same area at 512 pixels across. Mode 5 (80 columns) is 640 pixels wide and fills the screen from side to side.</p>
+  <p>PicoVideo shows the 256×192 TS2068 screen at 2× (512×384), centered in the 640×480 VGA picture, with the border color around it. Modes 6, 7 and 9 use the same area at 512 pixels across. Mode 5 (80 columns) is 640 pixels wide and fills the screen from side to side.</p>
   <p><code>FLASH</code> swaps INK and PAPER every 32 VGA frames, about once every half second. With the ULAplus palette on, the FLASH bit picks colors instead and nothing flashes.</p>
 </section>
 
@@ -185,7 +186,7 @@ footer{padding-block:28px;font-size:14px;color:var(--muted)}
   <p>and register 64 is read:</p>
 <pre><code>OUT 48955,64: PRINT IN 65339</code></pre>
   <h3>Finding the board and its version</h3>
-  <p>Register 127 (<code>$7F</code>) holds the firmware version as two hex digits: <code>$46</code> (70) is 4.6. A board that's present also reads the selected register back from port 48955, which an empty bus does not.</p>
+  <p>Register 127 (<code>$7F</code>) holds the firmware version as two hex digits: <code>$47</code> (71) is 4.7. A board that's present also reads the selected register back from port 48955, which an empty bus does not.</p>
   <p class="listing-name">detect.bas</p>
 <pre><code>{{file:examples/detect.bas}}</code></pre>
   <p>Firmware V4 (4.0) reports 1.0 here, because its version register was never updated.</p>
@@ -213,6 +214,7 @@ footer{padding-block:28px;font-size:14px;color:var(--muted)}
     <tr><td class="num">6</td><td>64 columns, one INK and PAPER for the screen</td><td>DF1 even columns, DF2 odd columns</td><td>9</td></tr>
     <tr><td class="num">7</td><td><strong>New:</strong> 64 columns with attributes</td><td>DF1 and DF2, each with its own attributes</td><td>9</td></tr>
   </table></div>
+  <p>Port <code>$FF</code> has only these eight. Mode 9, new in 4.7, is picked with a PicoVideo register instead (section 14).</p>
   <p>To change mode, keep the other bits of port <code>$FF</code> as they are. Bits 3–5 set the mode 6 colors, bit 6 turns the TS2068's interrupts off and bit 7 selects the dock or EXROM. In BASIC those bits are normally all 0, so <code>OUT 255,<i>mode</i></code> is safe; from machine code, read the port first, as <code>pv_mode()</code> and <code>pvMode</code> do in section 4.</p>
   <h3>Mode 6 colors</h3>
   <p>In mode 6 the whole screen has one INK and PAPER, set by bits 3–5 of port <code>$FF</code>: INK is that number and PAPER is 7 minus it. <code>OUT 255,6+8*<i>n</i></code> chooses INK <i>n</i>. BRIGHT is always off. With <i>n</i>=0, the default, the screen is black on white.</p>
@@ -287,7 +289,7 @@ OUT 48955,66: OUT 65339,0: REM off: BRIGHT black is gray</code></pre>
   </div>
   <p class="listing-name">ulaplus.bas</p>
 <pre><code>{{file:examples/ulaplus.bas}}</code></pre>
-  <p>The palette applies to modes 0, 1, 2, 5, 6 and 7. Mode 3 has its own four colors (section 8). Register 65 (<code>$41</code>) only works while the palette is on; see section 13.</p>
+  <p>The palette applies to modes 0, 1, 2, 5, 6 and 7. Mode 3 has its own four colors (section 8), and mode 9 its own 256 (section 14). Register 65 (<code>$41</code>) only works while the palette is on; see section 13.</p>
 </section>
 
 <section id="quad">
@@ -366,7 +368,7 @@ OUT 48955,71: OUT 65339,2: OUT 65339,199: OUT 65339,59: OUT 65339,252</code></pr
   <p>Register 67 (<code>$43</code>) turns mirroring on (any value but 0) or off (0). While it is on, writes to <code>4000h</code>–<code>5FFFh</code> go into PicoVideo's copy of DF2 instead of DF1. The TS2068's own memory still changes as usual; only PicoVideo's copy is different. This lets routines that only know DF1, such as the ROM's <code>PRINT</code> and <code>PLOT</code>, draw into DF2 for modes 3, 6 and 7.</p>
   <p>Mirroring chooses where writes go, not what is shown: set the display mode separately. Writes to <code>6000h</code>–<code>7FFFh</code> still reach DF2, so the warning about BASIC in section 5 still applies. Register 67 can be read back.</p>
   <h3>Reading video memory</h3>
-  <p>The TS2068 can't read PicoVideo's copy of the screen with <code>PEEK</code>. Register 72 (<code>$48</code>) can: set the index with registers 68 and 69, select 72, and each <code>IN</code> returns one byte and steps on. Index 0 is address <code>4000h</code>, index 8192 is <code>6000h</code>.</p>
+  <p>The TS2068 can't read PicoVideo's copy of the screen with <code>PEEK</code>. Register 72 (<code>$48</code>) can: set the index with registers 68 and 69, select 72, and each <code>IN</code> returns one byte and steps on. Index 0 is address <code>4000h</code>, index 8192 is <code>6000h</code> and the last, 16383, is <code>7FFFh</code>. In 4.7 and later, an index of 16384 or more reads from the start, index 0.</p>
   <div class="note"><b>Readback before 4.6</b>Firmware 4.5 answers some reads too late, so registers 70, 71 and 72 can return the previous value, or a mix of bits, and the result changes from run to run. Version 4.6 fixes this. Earlier betas may have the same fault.</div>
   <p>This program writes one byte with mirroring on, then compares PicoVideo's DF1, its DF2 and the TS2068's own memory. On a PicoVideo it prints 0, 170 and 170.</p>
   <p class="listing-name">mirror.bas</p>
@@ -380,7 +382,7 @@ OUT 48955,71: OUT 65339,2: OUT 65339,199: OUT 65339,59: OUT 65339,252</code></pr
     <tr><th>Register 65</th><th>Video mode</th></tr>
     <tr><td class="mono">0</td><td>Follows port <code>$FF</code>, as normal. This is the starting value.</td></tr>
     <tr><td class="mono">128 ($80)</td><td>Fixed at mode 0.</td></tr>
-    <tr><td>anything else</td><td>Fixed at the mode in the low four bits: 5 pins 80 columns, 7 pins 64 columns.</td></tr>
+    <tr><td>anything else</td><td>Fixed at the mode in the low four bits: 5 pins 80 columns, 7 pins 64 columns and 9 turns on mode 9 (section 14).</td></tr>
   </table></div>
   <p>Because the palette has to be on, load one first. This example loads the TS2068's own colors into all four tables, pins mode 5 and shows that <code>OUT 255,0</code> no longer changes the mode. Register 65 can be read back.</p>
   <p class="listing-name">pinmode.bas</p>
@@ -388,8 +390,43 @@ OUT 48955,71: OUT 65339,2: OUT 65339,199: OUT 65339,59: OUT 65339,252</code></pr
   <div class="note"><b>Older firmware</b>In 4.2 and earlier, with the palette on, register 65 always set the mode, so 0 meant mode 0. In 4.3 and later, write 128 to get that.</div>
 </section>
 
+<section id="mode9">
+  <h2><span class="n">14</span>256 colors (mode 9)</h2>
+  <p><strong>New in 4.7.</strong> Mode 9 is a screen of 512×192 pixels where every pixel is a byte, so each one can be any of 256 colors. The picture isn't in the TS2068's memory at all. It lives in the Pico, in two pages of 96&nbsp;KB (98,304 bytes) each, and a program sends it there through ports. One page can be drawn while the other is on screen.</p>
+  <h3>Turning it on</h3>
+  <p>Port <code>$FF</code> can't pick mode 9: it has only three bits for the mode. Pin it with register 65 (section 13) instead. Set register 65 to 9, then turn register 64 on:</p>
+<pre><code>OUT 48955,65: OUT 65339,9
+OUT 48955,64: OUT 65339,1</code></pre>
+  <p>Mode 9 doesn't use the ULAplus palette, so it doesn't matter what the palette holds. The border is the normal <code>BORDER</code> color all round, even though register 64 is on. To go back, turn register 64 off first, then set register 65 to 0. In the other order the screen shows the ULAplus palette for a moment, and an unloaded palette is all black.</p>
+  <h3>Pixels and pages</h3>
+  <ul>
+    <li>Each pixel is a color byte, GGGRRRBB: bits 7–5 green, 4–2 red, 1–0 blue. It is the same layout as the palette entries and quad colors (see <a href="#reference">Reference</a>).</li>
+    <li>Line <i>y</i> starts at address 512<i>y</i> in the page, so pixel <i>x</i> of it is at 512<i>y</i>&nbsp;+&nbsp;<i>x</i>. Memory is in order, top line first.</li>
+    <li>Register 80 (<code>$50</code>): bit 0 picks the page shown. A change shows from the start of the next frame, so the picture never tears between two pages.</li>
+    <li>Register 81 (<code>$51</code>): bit 0 picks the page that port <code>$E0</code> writes.</li>
+    <li>Both registers read back as they were written. Both pages are black when PicoVideo starts.</li>
+  </ul>
+  <h3>Writing a page</h3>
+  <div class="tbl"><table>
+    <tr><th>Port</th><th class="num">Decimal</th><th>Write</th></tr>
+    <tr><td class="k"><code>$E1</code></td><td class="num">225</td><td>Address bits 0–7</td></tr>
+    <tr><td class="k"><code>$E2</code></td><td class="num">226</td><td>Address bits 8–15</td></tr>
+    <tr><td class="k"><code>$E3</code></td><td class="num">227</td><td>Address bits 16–17 (bits 0–1)</td></tr>
+    <tr><td class="k"><code>$E0</code></td><td class="num">224</td><td>A pixel byte at the address, in the page register 81 picks; the address then steps on</td></tr>
+  </table></div>
+  <p>An address past the end of the page (98,304 or more) wraps to its start. Changing register 81 doesn't move the address, so set it again when you change pages. Port <code>$E0</code> writes in every mode, so a program can fill a page before it turns mode 9 on. These four ports are decoded on their low byte only, so <code>OTIR</code> works here, whatever is in <code>B</code>: a whole page takes about 0.6&nbsp;s. From BASIC each pixel is one <code>OUT 224</code>, so BASIC is only fast enough for small areas.</p>
+  <div class="note"><b>The TS2068 hears <code>$E0</code> and <code>$E2</code></b>They are even ports, and the TS2068 takes any even port as its own port <code>$FE</code>. So each byte sent to them also sets the TS2068's border (bits 0–2), MIC (bit 3) and speaker (bit 4). PicoVideo's picture isn't affected: its border follows only writes to <code>$FE</code> itself. But filling a page makes the speaker buzz, puts noise on the tape output and leaves the TS2068's own border in some other color. Send an <code>OUT</code> to <code>$FE</code> when you are done; the example takes the color from <code>BORDCR</code> (23624).</div>
+  <h3>No memory window</h3>
+  <p>The PicoVideo HDMI card has the same mode 9, plus a memory window: registers 82 and 83 (<code>$52</code>, <code>$53</code>) copy memory writes in a chosen 16&nbsp;KB block into a page. PicoVideo can't do that, because its PLD only passes on writes to <code>4000h</code>–<code>7FFFh</code>. Here registers 82 and 83 read 255, like any unused register, so a program can tell the window isn't there. Writes to them do nothing.</p>
+  <h3>Example</h3>
+  <p>This program fills page 0 with all 256 colors in a 16×16 grid, block <i>row</i>×16&nbsp;+&nbsp;<i>column</i>, while the BASIC screen is still shown, then turns mode 9 on. It draws diagonal bands in page 1 while page 0 stays on screen, and shows page 1 after a key. A second key puts the normal screen back. There's no picture of it here: the emulator that makes this manual's screenshots can't run mode 9.</p>
+  <p class="listing-name">mode9.c</p>
+<pre><code>{{file:examples/c/mode9.c}}</code></pre>
+  <p>To check for mode 9 first, read the version register (section 4): it is <code>$47</code> or more on firmware that has it.</p>
+</section>
+
 <section id="reference">
-  <h2><span class="n">14</span>Reference</h2>
+  <h2><span class="n">15</span>Reference</h2>
   <h3>Registers</h3>
   <p>Select with port <code>$BF3B</code> (48955), then use port <code>$FF3B</code> (65339).</p>
   <div class="tbl"><table>
@@ -403,8 +440,11 @@ OUT 48955,71: OUT 65339,2: OUT 65339,199: OUT 65339,59: OUT 65339,252</code></pr
     <tr><td class="mono">$45</td><td class="num">69</td><td>Index, high byte</td><td>Sets bits 8–15</td><td>No</td></tr>
     <tr><td class="mono">$46</td><td class="num">70</td><td>Font data</td><td>Byte at index (0–2047), index +1</td><td>Yes, index +1</td></tr>
     <tr><td class="mono">$47</td><td class="num">71</td><td>Quad colors</td><td>Color at index (0–3), index +1</td><td>Yes, index +1</td></tr>
-    <tr><td class="mono">$48</td><td class="num">72</td><td>Video memory</td><td>—</td><td>Byte at index, index +1</td></tr>
-    <tr><td class="mono">$7F</td><td class="num">127</td><td>Version</td><td>—</td><td><code>$46</code> for 4.6</td></tr>
+    <tr><td class="mono">$48</td><td class="num">72</td><td>Video memory</td><td>—</td><td>Byte at index (0–16383), index +1</td></tr>
+    <tr><td class="mono">$50</td><td class="num">80</td><td>Mode 9 page shown</td><td>Bit 0: the page, from the next frame</td><td>Yes</td></tr>
+    <tr><td class="mono">$51</td><td class="num">81</td><td>Mode 9 page written</td><td>Bit 0: the page port <code>$E0</code> writes</td><td>Yes</td></tr>
+    <tr><td class="mono">$52–$53</td><td class="num">82–83</td><td>Not used</td><td>— (the HDMI card's memory window)</td><td>255</td></tr>
+    <tr><td class="mono">$7F</td><td class="num">127</td><td>Version</td><td>—</td><td><code>$47</code> for 4.7</td></tr>
   </table></div>
   <h3>Ports PicoVideo watches</h3>
   <div class="tbl"><table>
@@ -412,14 +452,16 @@ OUT 48955,71: OUT 65339,2: OUT 65339,199: OUT 65339,59: OUT 65339,252</code></pr
     <tr><td class="mono">$FE</td><td>Bits 0–2: border color</td></tr>
     <tr><td class="mono">$FF</td><td>Bits 0–2: video mode. Bits 3–5: mode 6 INK.</td></tr>
     <tr><td class="mono">$F4</td><td>Bits 2 and 3: when set, writes to <code>4000h</code>–<code>5FFFh</code> or <code>6000h</code>–<code>7FFFh</code> are ignored</td></tr>
+    <tr><td class="mono">$E0</td><td>Mode 9: a pixel byte, written at the address; the address steps on</td></tr>
+    <tr><td class="mono">$E1–$E3</td><td>Mode 9: the address, bits 0–7, 8–15 and 16–17</td></tr>
   </table></div>
-  <p>The firmware also has development ports at <code>$20</code>, <code>$21</code> and <code>$E0</code>–<code>$E2</code>, and a mode 9 for a future 8-bit high-resolution screen. None of them is finished: don't use them. <code>$20</code> and the even <code>$E0</code> and <code>$E2</code> are also seen by the TS2068 as port <code>$FE</code>.</p>
+  <p>The firmware also has development ports at <code>$20</code> and <code>$21</code>. They aren't finished: don't use them. <code>$20</code>, and mode 9's <code>$E0</code> and <code>$E2</code>, are also seen by the TS2068 as port <code>$FE</code>.</p>
   <h3>Color bytes</h3>
   <p>Palette entries, quad colors and the color tables all use one byte per color, in the ULAplus layout: bits 7–5 green, 4–2 red, 1–0 blue.</p>
 <pre><code>color = 32*green + 4*red + blue     green 0-7, red 0-7, blue 0-3</code></pre>
   <p>Some values: black 0, blue 3, red 28, magenta 31, green 224, cyan 227, yellow 252, white 255, mid gray 146.</p>
   <h3>Example files</h3>
-  <p>All the programs in this manual are in <code>docs/manual/examples/</code> in the repository, as source and as <code>.tap</code> files. All 10 <code>.tap</code> programs were run on an emulated TS2068 and on a real one with firmware 4.5, and every screenshot here was made by feeding the emulator's memory through PicoVideo's own drawing code.</p>
+  <p>All the programs in this manual are in <code>docs/manual/examples/</code> in the repository, as source and as <code>.tap</code> files. The first 10 <code>.tap</code> programs were run on an emulated TS2068 and on a real one with firmware 4.5, and every screenshot here was made by feeding the emulator's memory through PicoVideo's own drawing code. <code>mode9.tap</code> was only run in the emulator, which has no PicoVideo; it does what the mode 9 board test does, and that test passed on a board.</p>
   <div class="tbl"><table>
     <tr><th>File</th><th>Shows</th><th>Section</th></tr>
     <tr><td class="mono">detect.bas</td><td>Finding the board and its version</td><td>4</td></tr>
@@ -433,11 +475,12 @@ OUT 48955,71: OUT 65339,2: OUT 65339,199: OUT 65339,59: OUT 65339,252</code></pr
     <tr><td class="mono">font80.bas</td><td>Changing the font</td><td>11</td></tr>
     <tr><td class="mono">mirror.bas</td><td>Mirroring and readback</td><td>12</td></tr>
     <tr><td class="mono">pinmode.bas</td><td>Pinning the mode</td><td>13</td></tr>
+    <tr><td class="mono">c/mode9.c</td><td>256 colors in two pages</td><td>14</td></tr>
   </table></div>
 </section>
 
 <section id="firmware">
-  <h2><span class="n">15</span>Updating the firmware</h2>
+  <h2><span class="n">16</span>Updating the firmware</h2>
   <p>PicoVideo's behavior lives in the Pico's firmware, a single <code>.uf2</code> file. Releases are on the project's <a href="https://github.com/timex-sinclair-projects/PicoVideo/releases">GitHub releases page</a>.</p>
   <div class="tbl"><table>
     <tr><th>Version</th><th>Status</th><th>What it has</th></tr>
@@ -446,9 +489,10 @@ OUT 48955,71: OUT 65339,2: OUT 65339,199: OUT 65339,59: OUT 65339,252</code></pr
     <tr><td class="k">4.3</td><td>Test build, not released publicly</td><td>Fixes for native modes under ULAplus, the ULAplus border and 64-column colors; adds the first photo palette.</td></tr>
     <tr><td class="k">4.4</td><td>Test build, not released publicly</td><td>Ignores screen writes to a chunk while a TS-2068 Megabank bank owns it.</td></tr>
     <tr><td class="k">4.5</td><td>Beta; replaced by 4.6</td><td>Fixes both faults in 4.3 and 4.4. New photo palette: each normal color is a darker version of its BRIGHT color. Version register reads <code>$45</code>. Reads of registers 70–72 can return wrong values.</td></tr>
-    <tr><td class="k">4.6</td><td>Stable</td><td>Answers every register read in time, so readback of the font, quad colors and video memory is reliable. Version register reads <code>$46</code>. Get <a href="https://github.com/timex-sinclair-projects/PicoVideo/releases/tag/v4.6"><code>picoTsVid-v4.6.uf2</code></a>.</td></tr>
+    <tr><td class="k">4.6</td><td>Stable; replaced by 4.7</td><td>Answers every register read in time, so readback of the font, quad colors and video memory is reliable. Version register reads <code>$46</code>.</td></tr>
+    <tr><td class="k">4.7</td><td>Stable</td><td>Everything in 4.6, plus mode 9: 512×192 in 256 colors, in two pages. The screen copy that register 72 reads is now 16&nbsp;KB. Version register reads <code>$47</code>. Get <a href="https://github.com/timex-sinclair-projects/PicoVideo/releases/tag/v4.7"><code>picoTsVid-v4.7.uf2</code></a>.</td></tr>
   </table></div>
-  <p>This manual describes 4.6. Everything in sections 6 and 8 to 13 needs 4.2 or later.</p>
+  <p>This manual describes 4.7. Everything in sections 6 and 8 to 13 needs 4.2 or later, and section 14 needs 4.7.</p>
   <h3>Flashing the Pico</h3>
   <p>You need a USB cable with a Micro-B plug for the Pico.</p>
   <ol>
@@ -468,11 +512,11 @@ ninja -C build</code></pre>
 </section>
 
 <section id="about">
-  <h2><span class="n">16</span>About this edition</h2>
+  <h2><span class="n">17</span>About this edition</h2>
   <p>PicoVideo was designed and programmed by Jeff Burrell, building on V. Hunter Adams' PIO VGA driver for the RP2040. The photo palette and several 4.3 fixes are by jon0x0. Thanks to the TS-Pico team for their help and support. The hardware, PLD and firmware are open source under the MIT License, published by Timex Sinclair Projects at <a href="https://github.com/timex-sinclair-projects/PicoVideo">github.com/timex-sinclair-projects/PicoVideo</a>.</p>
-  <p>This manual was written in 2026 for firmware 4.6, from the firmware source rather than earlier documents. It replaces the earlier user manual, which covered firmware V4. Each register, address and mode it describes was checked against the code. Firmware 4.6 is the stable release. The 4.5 release was tested on one board on 22 Nov 2026: the 10 example programs worked, and border stripes showed during a tape <code>SAVE</code>. The same day, a build of the 4.6 change read every register back correctly on that board; 4.6 differs from it only in its version number. Mode 1, port <code>$F4</code> and Megabank paging, other boards, non-default builds (including the original palette and Debug) and compatibility with a range of existing software haven't been tested on a board. If your board does something this manual doesn't describe, report it on the project's GitHub page.</p>
+  <p>This manual was written in 2026 for firmware 4.6 and updated for 4.7, from the firmware source rather than earlier documents. It replaces the earlier user manual, which covered firmware V4. Each register, address and mode it describes was checked against the code. Firmware 4.7 is the stable release. On 10 Dec 2026 a build of the 4.7 change passed the mode 9 board test on one board: every register check, both pages and clean page swaps. The released 4.7 differs from it only in its version number. The 4.5 release was tested on one board on 22 Nov 2026: the 10 example programs worked, and border stripes showed during a tape <code>SAVE</code>. The same day, a build of the 4.6 change read every register back correctly on that board; 4.6 differs from it only in its version number. Mode 1, port <code>$F4</code> and Megabank paging, other boards, non-default builds (including the original palette and Debug) and compatibility with a range of existing software haven't been tested on a board. If your board does something this manual doesn't describe, report it on the project's GitHub page.</p>
   <p>ULAplus is a ZX Spectrum standard. PicoVideo follows its palette registers (0–64); the registers from 65 up are PicoVideo's own.</p>
 </section>
 
-<footer>PicoVideo © Jeff Burrell and Timex Sinclair Projects, MIT License. Manual for firmware 4.6, 2026. <a href="https://timexsinclair.com">timexsinclair.com</a></footer>
+<footer>PicoVideo © Jeff Burrell and Timex Sinclair Projects, MIT License. Manual for firmware 4.7, 2026. <a href="https://timexsinclair.com">timexsinclair.com</a></footer>
 </div>

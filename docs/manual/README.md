@@ -1,11 +1,11 @@
 # PicoVideo manual
 
-The user and programmer's manual for PicoVideo firmware 4.6.
+The user and programmer's manual for PicoVideo firmware 4.7, including mode 9.
 
 | File | What it is |
 |---|---|
 | `PicoVideo Manual.html` | The manual for reading on screen. One self-contained file. |
-| `PicoVideo Manual (half-letter).pdf` | The printed edition, 5.5 × 8.5 in, 28 pages. |
+| `PicoVideo Manual (half-letter).pdf` | The printed edition, 5.5 × 8.5 in, 32 pages. |
 | `PicoVideo Manual (booklet, print duplex).pdf` | The same pages imposed for a booklet. Print on letter paper, double-sided, flipping on the short edge, then fold and staple. |
 | `examples/` | Every program in the manual, as source and `.tap`: BASIC (`.bas`, built with zmakebas), C (`c/`, z88dk) and Z80 (`asm/`). |
 | `images/` | Screenshots and the board renders. |
@@ -27,7 +27,10 @@ Each example runs in ZEsarUX as a TS2068. `tools/emu.py` reads video memory
 (`4000h`–`7FFFh`) from the emulator, and `tools/render` passes it through the
 firmware's own `makeScanLine()` from `firmware/coreV/displayProc80.c`, built
 for the host with the test stubs, using the photo palette. The pictures are
-what the firmware draws for that memory. Build the renderer with:
+what the firmware draws for that memory. Mode 9 has no screenshot: its pages
+live in the Pico, not in the emulator's memory, so there is nothing to feed the
+renderer, and `mode9.tap` was only run in the emulator to check that it gets
+back to BASIC. Build the renderer with:
 
 ```bash
 cc -O1 -DPICOVIDEO_PHOTO_PALETTE=1 -Ifirmware/tests/stubs -Ifirmware docs/manual/tools/render.c firmware/coreV/displayProc80.c firmware/globals.c -o docs/manual/tools/render

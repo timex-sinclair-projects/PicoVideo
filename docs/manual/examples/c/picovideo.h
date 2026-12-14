@@ -15,6 +15,8 @@
 #define PV_FONT_DATA    0x46
 #define PV_QUAD_COLOR   0x47
 #define PV_VIDEO_READ   0x48
+#define PV_PAGE_SHOW    0x50    /* mode 9, firmware 4.7 */
+#define PV_PAGE_WRITE   0x51
 #define PV_VERSION      0x7F
 
 #define DF1 ((unsigned char *)0x4000)
