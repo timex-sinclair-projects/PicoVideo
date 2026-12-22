@@ -66,7 +66,7 @@ Debug), and compatibility with a range of existing software. Please
 |---|---|
 | [`firmware/`](firmware/) | Pico C source (Pico SDK, CMake). Core 0 handles the TS2068 bus and core 1 generates VGA. |
 | [`pld/`](pld/) | WinCUPL source and JEDEC file for the GAL16V8/ATF16V8 bus-decode PLD. |
-| [`hardware/`](hardware/) | Current SMD board in EasyEDA Pro (schematic, PCB, BOM), plus the earlier Altium design and its Gerbers. |
+| [`hardware/`](hardware/) | Current SMD board in EasyEDA Pro (schematic, PCB, BOM), a 3D-printable case, plus the earlier Altium design and its Gerbers. |
 | [`docs/`](docs/) | Programmer's reference for the 4.2 features. Published as the [docs site](https://timex-sinclair-projects.github.io/PicoVideo/). |
 | [`examples/`](examples/) | 80-column text routines for the TS2068 (z88dk C and Z80 assembler). |
 | [`V4/`](V4/) | The V4 firmware image and flashing guide, kept at this path so existing links keep working. |
@@ -85,4 +85,5 @@ changed between releases. The original zips are still in the history:
 ## Credits
 
 Hardware, PLD and firmware by J. Burrell ([@jburrell7](https://github.com/jburrell7)).
+3D-printable case by Joe VandeZande.
 Published by Timex Sinclair Projects under the [MIT License](LICENSE).
