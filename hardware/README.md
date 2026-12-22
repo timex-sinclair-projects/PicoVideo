@@ -16,6 +16,8 @@ Pro. Main parts:
 - a 74LV125 (U6)
 - a VGA connector (DSUB1), driven through resistor networks
 
+A 3D-printable case for this board, by Joe VandeZande, is in [`case/`](case/README.md).
+
 ## Earlier board (Altium)
 
 | Path | Contents |
