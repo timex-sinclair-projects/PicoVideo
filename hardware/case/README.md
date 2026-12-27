@@ -10,7 +10,8 @@ Designed by **Joe VandeZande**. A 3D-printable case for the PicoVideo SMD board.
 ## Which board it fits
 
 Made for the current SMD board in [`../easyeda`](../easyeda/), which is 110 mm wide. The openings for
-the connectors have not been compared with the board. It is not for the earlier Altium board.
+the connectors have not been compared with the board. It is not for the earlier Altium board:
+that one has [its own case](v3/README.md).
 
 This was checked by comparing measurements of the STL files with the board files, not with a
 test print.
