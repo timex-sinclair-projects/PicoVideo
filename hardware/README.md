@@ -26,6 +26,7 @@ A 3D-printable case for this board, by Joe VandeZande, is in [`case/`](case/READ
 | `fab/Gerber/`, `fab/NC Drill/` | Fabrication outputs for the V3 board, generated 15 Jan 2024. |
 | `fab/BOM/` | Bill of materials. |
 | `fab/tsPicoVid.PDF` | Schematic as a PDF. |
+| `case/v3/` | [3D-printable case](case/v3/README.md) for the V3.0 board, by Joe VandeZande. |
 
 The V2 board's fab outputs are in the history. Check out the commit titled
 "Import V2.0 firmware, PLD and board files from zips".
