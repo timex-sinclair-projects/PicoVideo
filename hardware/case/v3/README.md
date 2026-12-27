@@ -18,3 +18,7 @@ with openings for the USB, VGA and audio connectors. For the current SMD board, 
 ![A V3.0 board in the bottom half](images/board-in-case.jpg)
 
 ![The connector side](images/case-side.jpg)
+
+## Licence
+
+MIT, like the rest of this repository: see [LICENSE](../../../LICENSE).
